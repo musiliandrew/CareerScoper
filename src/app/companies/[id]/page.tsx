@@ -22,11 +22,14 @@ import {
   TrendingUp,
   Cpu,
   Share2,
-  Check
+  Check,
+  Bookmark,
+  BookmarkCheck
 } from "lucide-react";
 import { API_ENDPOINTS } from "@/lib/api";
 import Navbar from "@/components/Navbar";
 import AppLayout from "@/components/AppLayout";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 
 interface CompanyDetail {
   id: number | string;
@@ -64,12 +67,44 @@ export default function CompanyDetailPage() {
   const router = useRouter();
   const companyId = params?.id;
 
+  const { isAuthenticated } = useRequireAuth();
   const [company, setCompany] = useState<CompanyDetail | null>(null);
   const [jobs, setJobs] = useState<CompanyJob[]>([]);
   const [loading, setLoading] = useState(true);
   const [agentApplying, setAgentApplying] = useState<Record<string | number, boolean>>({});
   const [appliedStatus, setAppliedStatus] = useState<Record<string | number, boolean>>({});
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [trackedAppIds, setTrackedAppIds] = useState<Record<string, number | string>>({});
+
+  const getJobKey = (job: CompanyJob) => {
+    return `${job.title}-${job.company_name || company?.name || ""}`;
+  };
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    async function fetchTrackedJobs() {
+      try {
+        const res = await fetch(`${API_ENDPOINTS.djangoApi}/applications/`, {
+          credentials: "include"
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const rows = Array.isArray(data) ? data : data.results || [];
+          const mapping: Record<string, number | string> = {};
+          rows.forEach((app: any) => {
+            const key = `${app.job_title}-${app.company_name}`;
+            mapping[key] = app.id;
+          });
+          setTrackedAppIds(mapping);
+        }
+      } catch (err) {
+        console.error("Failed to load tracked status", err);
+      }
+    }
+
+    fetchTrackedJobs();
+  }, [isAuthenticated]);
 
   useEffect(() => {
     if (!companyId) return;
@@ -112,6 +147,65 @@ export default function CompanyDetailPage() {
 
     fetchCompanyData();
   }, [companyId]);
+
+  const toggleTrackJob = async (job: CompanyJob) => {
+    if (!isAuthenticated) {
+      setToastMessage("🔒 Please sign in to track jobs.");
+      setTimeout(() => setToastMessage(null), 3000);
+      return;
+    }
+    const key = getJobKey(job);
+    const appId = trackedAppIds[key];
+
+    if (appId) {
+      try {
+        const res = await fetch(`${API_ENDPOINTS.djangoApi}/applications/${appId}/`, {
+          method: "DELETE",
+          credentials: "include"
+        });
+        if (res.ok) {
+          setTrackedAppIds((prev) => {
+            const next = { ...prev };
+            delete next[key];
+            return next;
+          });
+          setToastMessage("🗑️ Job removed from your wishlist.");
+          setTimeout(() => setToastMessage(null), 3000);
+        }
+      } catch (err) {
+        console.error("Failed to delete application:", err);
+      }
+    } else {
+      try {
+        const externalUrl = job.apply_url || job.external_url || company?.careers_page_url || company?.website || "#";
+        const res = await fetch(`${API_ENDPOINTS.djangoApi}/applications/`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            company_name: job.company_name || company?.name || "Unknown Company",
+            job_title: job.title,
+            status: "wishlist",
+            application_url: externalUrl.startsWith("http") ? externalUrl : `https://${externalUrl}`,
+            notes: "Saved via Company Hub"
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setTrackedAppIds((prev) => ({
+            ...prev,
+            [key]: data.id
+          }));
+          setToastMessage("⭐ Job added to your wishlist!");
+          setTimeout(() => setToastMessage(null), 3000);
+        }
+      } catch (err) {
+        console.error("Failed to track job:", err);
+      }
+    }
+  };
 
   const handleAgentApply = async (jobId: string | number) => {
     setAgentApplying((prev) => ({ ...prev, [jobId]: true }));
@@ -402,6 +496,18 @@ export default function CompanyDetailPage() {
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0 pt-2 sm:pt-0">
+                          {/* Bookmark/Track button */}
+                          <button
+                            onClick={() => toggleTrackJob(job)}
+                            className="p-2 text-[#94A3B8] hover:text-[#0891B2] rounded-xl hover:bg-[#F8FAFC] transition-colors cursor-pointer"
+                          >
+                            {trackedAppIds[getJobKey(job)] ? (
+                              <BookmarkCheck className="w-5 h-5 text-[#0891B2] fill-[#0891B2]/10" />
+                            ) : (
+                              <Bookmark className="w-5 h-5" />
+                            )}
+                          </button>
+
                           {/* 1. Direct External Link CTA */}
                           {(() => {
                             const targetUrl = job.apply_url || job.external_url || company.careers_page_url || company.website;
