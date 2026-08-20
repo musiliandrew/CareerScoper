@@ -55,6 +55,9 @@ export function useRequireAuth(redirectToLogin: boolean = true): AuthState {
         const userData = await verifyPromise;
         cachedUser = userData;
         hasVerifiedSession = true;
+        if (typeof window !== "undefined") {
+          localStorage.setItem("is_logged_in", "true");
+        }
         
         if (isMounted) {
           setAuthState({ isAuthenticated: true, isLoading: false, user: userData });
@@ -64,6 +67,9 @@ export function useRequireAuth(redirectToLogin: boolean = true): AuthState {
         cachedUser = null;
         hasVerifiedSession = true;
         verifyPromise = null;
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("is_logged_in");
+        }
         if (isMounted) {
           setAuthState({ isAuthenticated: false, isLoading: false, user: null });
           if (redirectToLogin) {
@@ -88,4 +94,8 @@ export function clearAuthCache() {
   cachedUser = null;
   hasVerifiedSession = false;
   verifyPromise = null;
+  if (typeof window !== "undefined") {
+    localStorage.removeItem("is_logged_in");
+  }
 }
+

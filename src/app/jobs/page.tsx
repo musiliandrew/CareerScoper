@@ -155,10 +155,8 @@ export default function JobsPage() {
     if (!isAuthenticated) return;
     async function fetchTrackedJobs() {
       try {
-        const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
-        if (!token) return;
         const res = await fetch(`${API_ENDPOINTS.djangoApi}/applications/`, {
-          headers: { Authorization: `Bearer ${token}` }
+          credentials: "include"
         });
         if (res.ok) {
           const data = await res.json();
@@ -192,14 +190,12 @@ export default function JobsPage() {
     }
     const key = getJobKey(job);
     const appId = trackedAppIds[key];
-    const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
-    if (!token) return;
 
     if (appId) {
       try {
         const res = await fetch(`${API_ENDPOINTS.djangoApi}/applications/${appId}/`, {
           method: "DELETE",
-          headers: { Authorization: `Bearer ${token}` }
+          credentials: "include"
         });
         if (res.ok) {
           setTrackedAppIds((prev) => {
@@ -217,9 +213,9 @@ export default function JobsPage() {
         const res = await fetch(`${API_ENDPOINTS.djangoApi}/applications/`, {
           method: "POST",
           headers: {
-            Authorization: `Bearer ${token}`,
             "Content-Type": "application/json"
           },
+          credentials: "include",
           body: JSON.stringify({
             company_name: job.company_name || job.company || "Unknown Company",
             job_title: job.title,
@@ -345,9 +341,8 @@ export default function JobsPage() {
 
     if (shouldRecord) {
       try {
-        const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
-        if (!token) {
-          console.error("No access token — user must be logged in to record an application.");
+        if (!isAuthenticated) {
+          console.error("User must be logged in to record an application.");
           setApplyModalJob(null);
           return;
         }
@@ -359,7 +354,7 @@ export default function JobsPage() {
           try {
             await fetch(`${API_ENDPOINTS.djangoApi}/applications/${savedAppId}/`, {
               method: "DELETE",
-              headers: { Authorization: `Bearer ${token}` }
+              credentials: "include"
             });
             setTrackedAppIds((prev) => {
               const next = { ...prev };
@@ -387,9 +382,9 @@ export default function JobsPage() {
         const res = await fetch(`${API_ENDPOINTS.djangoApi}/applications/`, {
           method: "POST",
           headers: {
-            Authorization: `Bearer ${token}`,
             "Content-Type": "application/json"
           },
+          credentials: "include",
           body: JSON.stringify(payload)
         });
 
@@ -422,13 +417,12 @@ export default function JobsPage() {
     }
     setAgentApplying((prev) => ({ ...prev, [jobId]: true }));
     try {
-      const token = localStorage.getItem("access_token");
       const res = await fetch(`${API_ENDPOINTS.djangoApi}/jobs/${jobId}/agent-apply/`, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json"
-        }
+        },
+        credentials: "include"
       });
       if (res.ok) {
         setAppliedStatus((prev) => ({ ...prev, [jobId]: true }));
@@ -451,13 +445,12 @@ export default function JobsPage() {
     }
     setSyncingJob((prev) => ({ ...prev, [jobId]: true }));
     try {
-      const token = localStorage.getItem("access_token");
       const res = await fetch(`${API_ENDPOINTS.djangoApi}/auth/integrations/sync-job/`, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json"
         },
+        credentials: "include",
         body: JSON.stringify({ job_id: jobId, target })
       });
       const data = await res.json();
@@ -478,15 +471,14 @@ export default function JobsPage() {
     async function fetchJobs() {
       setLoading(true);
       try {
-        const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
-        const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-
         let url = `${API_ENDPOINTS.djangoApi}/jobs/?page=${page}&page_size=${pageSize}`;
         if (companyFilter) {
           url += `&company=${encodeURIComponent(companyFilter)}`;
         }
 
-        const res = await fetch(url, { headers });
+        const res = await fetch(url, {
+          credentials: "include"
+        });
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data)) {
@@ -1378,7 +1370,7 @@ export default function JobsPage() {
   // Pre-flight layout decision from localStorage — no flashing in either direction:
   // • Token present  → AppLayout (sidebar) from first paint, auth verifies in background
   // • No token       → Public layout (no sidebar) from first paint, never tries to load dashboard
-  const hasToken = typeof window !== "undefined" && !!localStorage.getItem("access_token");
+  const hasToken = typeof window !== "undefined" && localStorage.getItem("is_logged_in") === "true";
   const useAppLayout = isAuthenticated || (authLoading && hasToken);
 
   if (useAppLayout) {

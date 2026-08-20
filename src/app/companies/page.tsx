@@ -84,10 +84,9 @@ export default function CompaniesPage() {
     async function fetchCompanies() {
       setLoading(true);
       try {
-        const token = localStorage.getItem("access_token");
-        const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-
-        const res = await fetch(`${API_ENDPOINTS.djangoApi}/companies/?page_size=200`, { headers });
+        const res = await fetch(`${API_ENDPOINTS.djangoApi}/companies/?page_size=200`, {
+          credentials: "include"
+        });
         if (res.ok) {
           const data = await res.json();
           const rows: Company[] = Array.isArray(data) ? data : data.results || [];
@@ -120,15 +119,11 @@ export default function CompaniesPage() {
 
     // Call backend follow API endpoint
     try {
-      const token = localStorage.getItem("access_token");
-      const headers: Record<string, string> = token
-        ? { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }
-        : { "Content-Type": "application/json" };
-      
       const method = isCurrentlyFollowing ? "DELETE" : "POST";
       await fetch(`${API_ENDPOINTS.djangoApi}/companies/${id}/follow/`, {
         method,
-        headers
+        headers: { "Content-Type": "application/json" },
+        credentials: "include"
       });
     } catch (err) {
       console.error("Backend follow sync error", err);

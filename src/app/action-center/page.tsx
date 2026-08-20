@@ -35,10 +35,9 @@ export default function ActionCenterPage() {
     async function fetchActions() {
       setLoading(true);
       try {
-        const token = localStorage.getItem("access_token");
-        const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-
-        const res = await fetch(`${API_ENDPOINTS.djangoApi}/auth/profile/card/summary/`, { headers });
+        const res = await fetch(`${API_ENDPOINTS.djangoApi}/auth/profile/card/summary/`, {
+          credentials: "include"
+        });
         if (res.ok) {
           const data = await res.json();
           if (data?.recommended_actions) {

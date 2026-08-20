@@ -39,10 +39,9 @@ export default function EventsPage() {
     async function fetchEvents() {
       setLoading(true);
       try {
-        const token = localStorage.getItem("access_token");
-        const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-
-        const res = await fetch(`${API_ENDPOINTS.djangoApi}/events/`, { headers });
+        const res = await fetch(`${API_ENDPOINTS.djangoApi}/events/`, {
+          credentials: "include"
+        });
         if (res.ok) {
           const data = await res.json();
           const rows = Array.isArray(data) ? data : data.results || [];

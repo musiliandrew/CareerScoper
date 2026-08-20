@@ -77,24 +77,27 @@ export default function CompanyDetailPage() {
     async function fetchCompanyData() {
       setLoading(true);
       try {
-        const token = typeof window !== "undefined" ? localStorage.getItem("access_token") : null;
-        const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-
         // 1. Fetch Company Detail Metadata
-        const compRes = await fetch(`${API_ENDPOINTS.djangoApi}/companies/${companyId}/`, { headers });
+        const compRes = await fetch(`${API_ENDPOINTS.djangoApi}/companies/${companyId}/`, {
+          credentials: "include"
+        });
         if (compRes.ok) {
           const compData = await compRes.json();
           setCompany(compData);
         }
 
         // 2. Fetch Jobs Specifically for this Company
-        const jobsRes = await fetch(`${API_ENDPOINTS.djangoApi}/companies/${companyId}/jobs/`, { headers });
+        const jobsRes = await fetch(`${API_ENDPOINTS.djangoApi}/companies/${companyId}/jobs/`, {
+          credentials: "include"
+        });
         if (jobsRes.ok) {
           const jobsData = await jobsRes.json();
           setJobs(Array.isArray(jobsData) ? jobsData : jobsData.results || []);
         } else {
           // Fallback query by name if ID endpoint has 0 results
-          const fallbackRes = await fetch(`${API_ENDPOINTS.djangoApi}/jobs/?company=${companyId}`, { headers });
+          const fallbackRes = await fetch(`${API_ENDPOINTS.djangoApi}/jobs/?company=${companyId}`, {
+            credentials: "include"
+          });
           if (fallbackRes.ok) {
             const fbData = await fallbackRes.json();
             setJobs(Array.isArray(fbData) ? fbData : fbData.results || []);
@@ -113,13 +116,12 @@ export default function CompanyDetailPage() {
   const handleAgentApply = async (jobId: string | number) => {
     setAgentApplying((prev) => ({ ...prev, [jobId]: true }));
     try {
-      const token = localStorage.getItem("access_token");
       const res = await fetch(`${API_ENDPOINTS.djangoApi}/jobs/${jobId}/agent-apply/`, {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json"
-        }
+        },
+        credentials: "include"
       });
       setAppliedStatus((prev) => ({ ...prev, [jobId]: true }));
       setToastMessage("🚀 Autonomous Agent Dispatched! Position logged in your Applications Dashboard.");

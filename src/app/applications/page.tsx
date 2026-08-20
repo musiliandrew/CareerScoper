@@ -57,10 +57,9 @@ export default function ApplicationsPage() {
   async function fetchApplications() {
     setLoading(true);
     try {
-      const token = localStorage.getItem("access_token");
-      const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-
-      const res = await fetch(`${API_ENDPOINTS.djangoApi}/applications/`, { headers });
+      const res = await fetch(`${API_ENDPOINTS.djangoApi}/applications/`, {
+        credentials: "include"
+      });
       if (res.ok) {
         const data = await res.json();
         const rows = Array.isArray(data) ? data : data.results || [];
@@ -82,15 +81,12 @@ export default function ApplicationsPage() {
 
     setSubmitting(true);
     try {
-      const token = localStorage.getItem("access_token");
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {})
-      };
-
       const res = await fetch(`${API_ENDPOINTS.djangoApi}/applications/`, {
         method: "POST",
-        headers,
+        headers: {
+          "Content-Type": "application/json"
+        },
+        credentials: "include",
         body: JSON.stringify({
           job_title: newTitle,
           company_name: newCompany,

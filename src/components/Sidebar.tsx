@@ -24,12 +24,9 @@ export default function Sidebar() {
 
   useEffect(() => {
     async function fetchActionCount() {
-      const token = localStorage.getItem("access_token");
-      if (!token) return;
-
       try {
         const res = await fetch(`${API_ENDPOINTS.djangoApi}/auth/profile/card/summary/`, {
-          headers: { Authorization: `Bearer ${token}` }
+          credentials: "include"
         });
         if (res.ok) {
           const data = await res.json();
