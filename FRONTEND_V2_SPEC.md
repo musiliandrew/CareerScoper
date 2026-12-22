@@ -10,13 +10,13 @@
 
 | Microservice Key | Service URL | Purpose |
 | :--- | :--- | :--- |
-| `NEXT_PUBLIC_API_URL` | `https://careerscope-backend-786345663105.us-central1.run.app` | Main Django REST Framework API & Admin |
-| `NEXT_PUBLIC_DJANGO_API_URL` | `https://careerscope-backend-786345663105.us-central1.run.app/api` | Auth & Profile endpoints (`/oauth/login/`, `/oauth/register/`) |
-| `NEXT_PUBLIC_INGESTION_URL` | `https://careerscope-ingestion-786345663105.us-central1.run.app` | FastAPI Multi-Source Job Scraper Fleet |
-| `NEXT_PUBLIC_AI_ENRICHMENT_URL` | `https://careerscope-ai-enrichment-786345663105.us-central1.run.app` | Gemini 2.5 Flash Skill Extraction Engine |
-| `NEXT_PUBLIC_DECISION_ENGINE_URL` | `https://careerscope-decision-engine-786345663105.us-central1.run.app` | AI Match Evaluation Reasoning Pipeline |
-| `NEXT_PUBLIC_PERSONALIZATION_URL` | `https://careerscope-personalization-786345663105.us-central1.run.app` | Personalization & Profile Webhook System |
-| `NEXT_PUBLIC_EMAIL_INTELLIGENCE_URL` | `https://careerscope-email-intelligence-786345663105.us-central1.run.app` | Gmail Watcher & Auto-Apply Cover Email Agent |
+| `NEXT_PUBLIC_API_URL` | `https://careerscope-backend-896626844889.us-central1.run.app` | Main Django REST Framework API & Admin |
+| `NEXT_PUBLIC_DJANGO_API_URL` | `https://careerscope-backend-896626844889.us-central1.run.app/api` | Auth & Profile endpoints (`/oauth/login/`, `/oauth/register/`) |
+| `NEXT_PUBLIC_INGESTION_URL` | `https://careerscope-ingestion-896626844889.us-central1.run.app` | FastAPI Multi-Source Job Scraper Fleet |
+| `NEXT_PUBLIC_AI_ENRICHMENT_URL` | `https://careerscope-ai-enrichment-896626844889.us-central1.run.app` | Gemini 2.5 Flash Skill Extraction Engine |
+| `NEXT_PUBLIC_DECISION_ENGINE_URL` | `https://careerscope-decision-engine-896626844889.us-central1.run.app` | AI Match Evaluation Reasoning Pipeline |
+| `NEXT_PUBLIC_PERSONALIZATION_URL` | `https://careerscope-personalization-896626844889.us-central1.run.app` | Personalization & Profile Webhook System |
+| `NEXT_PUBLIC_EMAIL_INTELLIGENCE_URL` | `https://careerscope-email-intelligence-896626844889.us-central1.run.app` | Gmail Watcher & Auto-Apply Cover Email Agent |
 
 ---
 

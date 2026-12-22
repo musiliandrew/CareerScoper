@@ -706,10 +706,10 @@ export default function Home() {
 
             <div className="space-y-2 font-mono-code text-xs">
               <h5 className="font-semibold text-[#94A3B8] uppercase tracking-wider mb-3">Microservices</h5>
-              <div><a href="https://careerscope-backend-786345663105.us-central1.run.app/admin/" className="text-[#475569] hover:text-[#0891B2] transition-colors">Django REST Backend</a></div>
-              <div><a href="https://careerscope-ingestion-786345663105.us-central1.run.app/health" className="text-[#475569] hover:text-[#0891B2] transition-colors">Data Ingestion</a></div>
-              <div><a href="https://careerscope-decision-engine-786345663105.us-central1.run.app/health" className="text-[#475569] hover:text-[#0891B2] transition-colors">Decision Engine</a></div>
-              <div><a href="https://careerscope-email-intelligence-786345663105.us-central1.run.app/health" className="text-[#475569] hover:text-[#0891B2] transition-colors">Email Intelligence</a></div>
+              <div><a href="https://careerscope-backend-896626844889.us-central1.run.app/admin/" className="text-[#475569] hover:text-[#0891B2] transition-colors">Django REST Backend</a></div>
+              <div><a href="https://careerscope-ingestion-896626844889.us-central1.run.app/health" className="text-[#475569] hover:text-[#0891B2] transition-colors">Data Ingestion</a></div>
+              <div><a href="https://careerscope-decision-engine-896626844889.us-central1.run.app/health" className="text-[#475569] hover:text-[#0891B2] transition-colors">Decision Engine</a></div>
+              <div><a href="https://careerscope-email-intelligence-896626844889.us-central1.run.app/health" className="text-[#475569] hover:text-[#0891B2] transition-colors">Email Intelligence</a></div>
             </div>
 
             <div className="space-y-2 font-mono-code text-xs">

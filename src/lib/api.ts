@@ -8,19 +8,19 @@ const getDjangoUrl = () => {
   if (typeof window !== "undefined") {
     return "/api/proxy";
   }
-  return process.env.NEXT_PUBLIC_DJANGO_API_URL || "https://careerscope-backend-786345663105.us-central1.run.app/api";
+  return process.env.NEXT_PUBLIC_DJANGO_API_URL || "https://careerscope-backend-896626844889.us-central1.run.app/api";
 };
 
 export const API_ENDPOINTS = {
-  backend: process.env.NEXT_PUBLIC_API_URL || "https://careerscope-backend-786345663105.us-central1.run.app",
+  backend: process.env.NEXT_PUBLIC_API_URL || "https://careerscope-backend-896626844889.us-central1.run.app",
   get djangoApi() {
     return getDjangoUrl();
   },
-  ingestion: process.env.NEXT_PUBLIC_INGESTION_URL || "https://careerscope-ingestion-786345663105.us-central1.run.app",
-  aiEnrichment: process.env.NEXT_PUBLIC_AI_ENRICHMENT_URL || "https://careerscope-ai-enrichment-786345663105.us-central1.run.app",
-  decisionEngine: process.env.NEXT_PUBLIC_DECISION_ENGINE_URL || "https://careerscope-decision-engine-786345663105.us-central1.run.app",
-  personalization: process.env.NEXT_PUBLIC_PERSONALIZATION_URL || "https://careerscope-personalization-786345663105.us-central1.run.app",
-  emailIntelligence: process.env.NEXT_PUBLIC_EMAIL_INTELLIGENCE_URL || "https://careerscope-email-intelligence-786345663105.us-central1.run.app",
+  ingestion: process.env.NEXT_PUBLIC_INGESTION_URL || "https://careerscope-ingestion-896626844889.us-central1.run.app",
+  aiEnrichment: process.env.NEXT_PUBLIC_AI_ENRICHMENT_URL || "https://careerscope-ai-enrichment-896626844889.us-central1.run.app",
+  decisionEngine: process.env.NEXT_PUBLIC_DECISION_ENGINE_URL || "https://careerscope-decision-engine-896626844889.us-central1.run.app",
+  personalization: process.env.NEXT_PUBLIC_PERSONALIZATION_URL || "https://careerscope-personalization-896626844889.us-central1.run.app",
+  emailIntelligence: process.env.NEXT_PUBLIC_EMAIL_INTELLIGENCE_URL || "https://careerscope-email-intelligence-896626844889.us-central1.run.app",
 };
 
 /**

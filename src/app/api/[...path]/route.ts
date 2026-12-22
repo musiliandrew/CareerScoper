@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const DJANGO_BACKEND = "https://careerscope-backend-786345663105.us-central1.run.app";
+const DJANGO_BACKEND = "https://careerscope-backend-896626844889.us-central1.run.app";
 
 async function proxyRequest(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const resolvedParams = await params;

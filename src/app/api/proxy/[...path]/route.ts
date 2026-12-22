@@ -26,7 +26,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ pa
 }
 
 async function handleProxy(req: NextRequest, pathArray: string[]) {
-  const djangoApi = process.env.NEXT_PUBLIC_DJANGO_API_URL || "https://careerscope-backend-786345663105.us-central1.run.app/api";
+  const djangoApi = process.env.NEXT_PUBLIC_DJANGO_API_URL || "https://careerscope-backend-896626844889.us-central1.run.app/api";
   const rawPath = pathArray.join("/").replace(/\/+$/, "");
   const targetUrl = `${djangoApi.replace(/\/+$/, "")}/${rawPath}/` + req.nextUrl.search;
 

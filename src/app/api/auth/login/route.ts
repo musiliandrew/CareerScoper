@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const djangoApi = process.env.NEXT_PUBLIC_DJANGO_API_URL || "https://careerscope-backend-786345663105.us-central1.run.app/api";
+    const djangoApi = process.env.NEXT_PUBLIC_DJANGO_API_URL || "https://careerscope-backend-896626844889.us-central1.run.app/api";
     
     const djangoRes = await fetch(`${djangoApi}/auth/login/`, {
       method: "POST",
