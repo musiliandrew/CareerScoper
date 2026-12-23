@@ -23,7 +23,10 @@ import {
   ArrowUpRight,
   ChevronDown,
   ChevronUp,
-  Loader2
+  Loader2,
+  Play,
+  Zap,
+  X
 } from "lucide-react";
 
 interface PipelineItem {
@@ -227,6 +230,12 @@ function MonitorContent() {
   const [runSourceFilter, setRunSourceFilter] = useState<string>("all");
   const [runStatusFilter, setRunStatusFilter] = useState<string>("all");
 
+  const [runningTargets, setRunningTargets] = useState<Record<string, boolean>>({});
+  const [triggerBanner, setTriggerBanner] = useState<{
+    type: "success" | "info" | "error";
+    text: string;
+  } | null>(null);
+
   const fetchMonitor = useCallback(async (includeServices: boolean, isManual = false) => {
     if (isManual) setRefreshing(true);
     setError(null);
@@ -260,6 +269,77 @@ function MonitorContent() {
   const inspectPipelineLogs = (sourceName: string) => {
     setRunSourceFilter(sourceName);
     setTab("runs");
+  };
+
+  const triggerPipeline = async (
+    targetType: "source" | "tier",
+    name: string,
+    label?: string
+  ) => {
+    const key = `${targetType}:${name}`;
+    setRunningTargets((prev) => ({ ...prev, [key]: true }));
+    setTriggerBanner({
+      type: "info",
+      text: `Fetching ${label || name} in real time...`,
+    });
+
+    try {
+      const res = await fetch(`${API_ENDPOINTS.djangoApi}/jobs/monitor/trigger/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ target_type: targetType, name }),
+      });
+      const json = await safeJsonParse(res);
+      if (!res.ok) {
+        throw new Error(json?.detail || json?.error || `HTTP ${res.status}`);
+      }
+
+      if (targetType === "tier") {
+        const queued = json?.tasks_queued ?? json?.sources_evaluated ?? 0;
+        setTriggerBanner({
+          type: "success",
+          text: `Triggered ${name.toUpperCase()} tier — queued ${queued} pipelines. Refreshing stats...`,
+        });
+        // Auto-refresh twice as Pub/Sub workers ingest results
+        setTimeout(() => fetchMonitor(activeTab === "services"), 4000);
+        setTimeout(() => fetchMonitor(activeTab === "services"), 12000);
+      } else if (json?.mode === "background" || json?.status === "started" || json?.status === "running") {
+        setTriggerBanner({
+          type: "success",
+          text: json?.message || `Started ${label || name} in background. Refreshing live counts...`,
+        });
+        setTimeout(() => fetchMonitor(activeTab === "services"), 5000);
+        setTimeout(() => fetchMonitor(activeTab === "services"), 15000);
+      } else {
+        const r = json?.result || {};
+        const created = typeof r.created === "number" ? r.created : null;
+        const updated = typeof r.updated === "number" ? r.updated : null;
+        const dur = json?.duration_seconds != null ? ` in ${json.duration_seconds}s` : "";
+        const counts =
+          created !== null || updated !== null
+            ? ` (+${created ?? 0} new, ${updated ?? 0} updated)`
+            : "";
+        setTriggerBanner({
+          type: "success",
+          text: `${label || name} fetched live${dur}${counts}.`,
+        });
+        await fetchMonitor(activeTab === "services");
+      }
+    } catch (err: unknown) {
+      setTriggerBanner({
+        type: "error",
+        text: `Failed to trigger ${label || name}: ${
+          err instanceof Error ? err.message : "Unknown error"
+        }`,
+      });
+    } finally {
+      setRunningTargets((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
   };
 
   if (authLoading || (loading && !data)) {
@@ -324,15 +404,73 @@ function MonitorContent() {
             </p>
           </div>
 
-          <button
-            onClick={() => fetchMonitor(activeTab === "services", true)}
-            disabled={refreshing}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-[#E2E8F0] hover:border-[#0891B2] text-xs font-bold text-[#0F172A] shadow-2xs transition-all cursor-pointer disabled:opacity-60 self-start sm:self-auto"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 text-[#0891B2] ${refreshing ? "animate-spin" : ""}`} />
-            {refreshing ? "Refreshing..." : "Refresh Now"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <button
+              onClick={() => triggerPipeline("tier", "hot", "Hot Tier (Job APIs)")}
+              disabled={Boolean(runningTargets["tier:hot"])}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0891B2] hover:bg-[#0E7490] text-xs font-bold text-white shadow-2xs transition-all cursor-pointer disabled:opacity-60"
+            >
+              {runningTargets["tier:hot"] ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Zap className="w-3.5 h-3.5" />
+              )}
+              Run Hot Tier
+            </button>
+
+            <button
+              onClick={() => triggerPipeline("tier", "warm", "Warm Tier (ATS, GitHub & News)")}
+              disabled={Boolean(runningTargets["tier:warm"])}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F172A] hover:bg-[#1E293B] text-xs font-bold text-white shadow-2xs transition-all cursor-pointer disabled:opacity-60"
+            >
+              {runningTargets["tier:warm"] ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Play className="w-3.5 h-3.5" />
+              )}
+              Run Warm Tier
+            </button>
+
+            <button
+              onClick={() => fetchMonitor(activeTab === "services", true)}
+              disabled={refreshing}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-[#E2E8F0] hover:border-[#0891B2] text-xs font-bold text-[#0F172A] shadow-2xs transition-all cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-[#0891B2] ${refreshing ? "animate-spin" : ""}`} />
+              {refreshing ? "Refreshing..." : "Refresh"}
+            </button>
+          </div>
         </div>
+
+        {triggerBanner && (
+          <div
+            className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-3 ${
+              triggerBanner.type === "success"
+                ? "bg-[#ECFDF5] border-[#A7F3D0] text-[#065F46]"
+                : triggerBanner.type === "error"
+                ? "bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]"
+                : "bg-[#ECFEFF] border-[#A5F3FC] text-[#155E75]"
+            }`}
+          >
+            <div className="flex items-center gap-2 font-semibold">
+              {triggerBanner.type === "info" ? (
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+              ) : triggerBanner.type === "success" ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+              )}
+              <span>{triggerBanner.text}</span>
+            </div>
+            <button
+              onClick={() => setTriggerBanner(null)}
+              className="p-1 hover:opacity-70 cursor-pointer"
+              aria-label="Dismiss"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
         {error && (
           <div className="p-4 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C] flex items-center gap-2">
@@ -549,11 +687,14 @@ function MonitorContent() {
                       <th className="py-3 px-4 text-right">Runs (24h)</th>
                       <th className="py-3 px-4 text-right">Total Jobs</th>
                       <th className="py-3 px-4">Last Worked</th>
-                      <th className="py-3 px-4 text-right">Logs</th>
+                      <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E8F0] text-xs">
-                    {filteredPipelines.map((p) => (
+                    {filteredPipelines.map((p) => {
+                      const isRunning = Boolean(runningTargets[`source:${p.name}`]);
+                      const canTrigger = p.name !== "eventbrite";
+                      return (
                       <tr key={p.name} className="hover:bg-[#F8FAFC]/80 transition-colors">
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-2">
@@ -605,30 +746,48 @@ function MonitorContent() {
                           </div>
                         </td>
                         <td className="py-3 px-4 text-right">
-                          {p.name !== "generic_ats_scrapers" ? (
-                            <button
-                              onClick={() => inspectPipelineLogs(p.name)}
-                              className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0891B2] hover:underline cursor-pointer"
-                            >
-                              Logs
-                              <ArrowUpRight className="w-3 h-3" />
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => setShowGenericAts((v) => !v)}
-                              className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0891B2] hover:underline cursor-pointer"
-                            >
-                              {showGenericAts ? "Hide" : "Sites"}
-                              {showGenericAts ? (
-                                <ChevronUp className="w-3 h-3" />
-                              ) : (
-                                <ChevronDown className="w-3 h-3" />
-                              )}
-                            </button>
-                          )}
+                          <div className="inline-flex items-center justify-end gap-2">
+                            {canTrigger && (
+                              <button
+                                onClick={() => triggerPipeline("source", p.name, p.display_name)}
+                                disabled={isRunning}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0891B2]/10 hover:bg-[#0891B2] text-[#0891B2] hover:text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-60"
+                                title={`Fetch ${p.display_name} now`}
+                              >
+                                {isRunning ? (
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                ) : (
+                                  <Play className="w-3 h-3" />
+                                )}
+                                {isRunning ? "Running" : "Run"}
+                              </button>
+                            )}
+                            {p.name !== "generic_ats_scrapers" ? (
+                              <button
+                                onClick={() => inspectPipelineLogs(p.name)}
+                                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#64748B] hover:text-[#0891B2] cursor-pointer"
+                              >
+                                Logs
+                                <ArrowUpRight className="w-3 h-3" />
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => setShowGenericAts((v) => !v)}
+                                className="inline-flex items-center gap-1 text-[11px] font-bold text-[#64748B] hover:text-[#0891B2] cursor-pointer"
+                              >
+                                {showGenericAts ? "Hide" : "Sites"}
+                                {showGenericAts ? (
+                                  <ChevronUp className="w-3 h-3" />
+                                ) : (
+                                  <ChevronDown className="w-3 h-3" />
+                                )}
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -717,8 +876,24 @@ function MonitorContent() {
                           </div>
                         </div>
                       </div>
-                      <div className="text-[10px] font-mono-code text-[#94A3B8]">
-                        Last activity: {formatRelative(dp.last_activity_at)}
+                      <div className="flex items-center justify-between pt-1">
+                        <div className="text-[10px] font-mono-code text-[#94A3B8]">
+                          Last activity: {formatRelative(dp.last_activity_at)}
+                        </div>
+                        {dp.category !== "events" && (
+                          <button
+                            onClick={() => triggerPipeline("source", dp.name, dp.display_name)}
+                            disabled={Boolean(runningTargets[`source:${dp.name}`])}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0891B2]/10 hover:bg-[#0891B2] text-[#0891B2] hover:text-white text-[11px] font-bold transition-colors cursor-pointer disabled:opacity-60"
+                          >
+                            {runningTargets[`source:${dp.name}`] ? (
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                            ) : (
+                              <Play className="w-3 h-3" />
+                            )}
+                            {runningTargets[`source:${dp.name}`] ? "Running" : "Run Now"}
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
