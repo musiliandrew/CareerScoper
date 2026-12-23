@@ -16,6 +16,7 @@ import {
   ArrowLeft
 } from "lucide-react";
 import { API_ENDPOINTS, safeJsonParse } from "@/lib/api";
+import { clearAuthCache } from "@/hooks/useRequireAuth";
 
 const GithubIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -58,10 +59,11 @@ export default function LoginPage() {
         throw new Error(data.detail || data.info || (data.error && typeof data.error === "string" ? data.error : "Invalid credentials. Please try again."));
       }
 
+      clearAuthCache();
       setSuccess(true);
       setTimeout(() => {
         router.push("/profile");
-      }, 1200);
+      }, 600);
     } catch (err: any) {
       setError(err.message || "Unable to sign in. Please check your credentials.");
     } finally {

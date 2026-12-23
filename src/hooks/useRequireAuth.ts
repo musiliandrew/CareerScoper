@@ -65,7 +65,7 @@ export function useRequireAuth(redirectToLogin: boolean = true): AuthState {
       } catch (err) {
         console.warn("Auth verification status: unauthenticated");
         cachedUser = null;
-        hasVerifiedSession = true;
+        hasVerifiedSession = false;
         verifyPromise = null;
         if (typeof window !== "undefined") {
           localStorage.removeItem("is_logged_in");
@@ -84,7 +84,7 @@ export function useRequireAuth(redirectToLogin: boolean = true): AuthState {
     return () => {
       isMounted = false;
     };
-  }, [router, authState.isLoading, redirectToLogin]);
+  }, [router, redirectToLogin]);
 
   return authState;
 }

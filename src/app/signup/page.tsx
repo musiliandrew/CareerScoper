@@ -19,6 +19,7 @@ import {
   BookOpen
 } from "lucide-react";
 import { API_ENDPOINTS, safeJsonParse } from "@/lib/api";
+import { clearAuthCache } from "@/hooks/useRequireAuth";
 
 const GithubIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -76,10 +77,18 @@ export default function SignupPage() {
         throw new Error(data.detail || data.info || data.error || data.message || "Registration failed. Please check your details.");
       }
 
+      // Establish HttpOnly session cookies via the login BFF route
+      await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: email.trim(), email: email.trim(), password }),
+      });
+
+      clearAuthCache();
       setSuccess(true);
       setTimeout(() => {
         router.push("/profile");
-      }, 1500);
+      }, 800);
     } catch (err: any) {
       setError(err.message || "Could not complete registration. Please try again.");
     } finally {
