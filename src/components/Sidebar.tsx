@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   Target,
   Briefcase,
@@ -11,16 +11,30 @@ import {
   Building2,
   Calendar,
   BookOpen,
-  TrendingUp,
   CreditCard,
-  User,
-  ShieldCheck
+  ShieldCheck,
+  Activity,
+  ChevronDown,
+  ChevronRight,
+  Database,
+  Terminal,
+  Server
 } from "lucide-react";
 import { API_ENDPOINTS } from "@/lib/api";
 
-export default function Sidebar() {
+function SidebarContent() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [actionCount, setActionCount] = useState<number>(0);
+  const isMonitorRoute = pathname === "/monitor" || pathname.startsWith("/monitor/");
+  const activeMonitorTab = searchParams.get("tab") || "pipelines";
+  const [monitorOpen, setMonitorOpen] = useState<boolean>(isMonitorRoute);
+
+  useEffect(() => {
+    if (isMonitorRoute) {
+      setMonitorOpen(true);
+    }
+  }, [isMonitorRoute]);
 
   useEffect(() => {
     async function fetchActionCount() {
@@ -56,6 +70,12 @@ export default function Sidebar() {
     { name: "Tech Events", href: "/events", icon: Calendar },
     { name: "Learning Paths", href: "/learning", icon: BookOpen },
     { name: "Pricing & Tier", href: "/pricing", icon: CreditCard },
+  ];
+
+  const monitorSubTabs = [
+    { name: "Ingestion Pipelines", tab: "pipelines", href: "/monitor?tab=pipelines", icon: Database },
+    { name: "Recent Runs & Logs", tab: "runs", href: "/monitor?tab=runs", icon: Terminal },
+    { name: "System Health", tab: "services", href: "/monitor?tab=services", icon: Server },
   ];
 
   return (
@@ -111,19 +131,77 @@ export default function Sidebar() {
             </Link>
           );
         })}
+
+        {/* Monitor Expandable Section (Last Nav Item) */}
+        <div className="pt-2 mt-2 border-t border-[#E2E8F0]">
+          <button
+            type="button"
+            onClick={() => setMonitorOpen((prev) => !prev)}
+            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+              isMonitorRoute
+                ? "bg-[#0891B2]/10 text-[#0891B2] font-bold border-l-3 border-[#0891B2] shadow-2xs"
+                : "text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+            }`}
+          >
+            <div className="flex items-center gap-2.5">
+              <Activity className={`w-4 h-4 ${isMonitorRoute ? "text-[#0891B2]" : "text-[#64748B]"}`} />
+              <span>Monitor</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse" />
+            </div>
+            {monitorOpen ? (
+              <ChevronDown className="w-3.5 h-3.5 text-[#94A3B8]" />
+            ) : (
+              <ChevronRight className="w-3.5 h-3.5 text-[#94A3B8]" />
+            )}
+          </button>
+
+          {monitorOpen && (
+            <div className="mt-1 ml-3 pl-3 border-l border-[#E2E8F0] space-y-1">
+              {monitorSubTabs.map((sub) => {
+                const SubIcon = sub.icon;
+                const isSubActive = isMonitorRoute && activeMonitorTab === sub.tab;
+                return (
+                  <Link
+                    key={sub.tab}
+                    href={sub.href}
+                    className={`flex items-center gap-2 px-2.5 py-2 rounded-lg text-[11px] font-semibold transition-all ${
+                      isSubActive
+                        ? "bg-[#0891B2]/10 text-[#0891B2] font-bold"
+                        : "text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
+                    }`}
+                  >
+                    <SubIcon className={`w-3.5 h-3.5 ${isSubActive ? "text-[#0891B2]" : "text-[#94A3B8]"}`} />
+                    <span>{sub.name}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </nav>
 
       {/* Footer System Status Badge */}
       <div className="p-4 border-t border-[#E2E8F0] bg-[#F8FAFC]">
-        <div className="p-3 bg-white border border-[#E2E8F0] rounded-xl flex items-center gap-2.5 shadow-2xs">
+        <Link
+          href="/monitor?tab=pipelines"
+          className="p-3 bg-white border border-[#E2E8F0] hover:border-[#0891B2]/40 rounded-xl flex items-center gap-2.5 shadow-2xs transition-colors"
+        >
           <ShieldCheck className="w-4 h-4 text-[#10B981] shrink-0" />
           <div className="space-y-0.5 text-left">
-            <div className="text-[11px] font-bold text-[#0F172A] leading-none">Decision Engine</div>
-            <div className="text-[10px] font-mono-code text-[#64748B]">Autonomous Active</div>
+            <div className="text-[11px] font-bold text-[#0F172A] leading-none">Ingestion Monitor</div>
+            <div className="text-[10px] font-mono-code text-[#64748B]">Pipelines Active</div>
           </div>
-        </div>
+        </Link>
       </div>
 
     </aside>
+  );
+}
+
+export default function Sidebar() {
+  return (
+    <Suspense fallback={<aside className="hidden lg:flex flex-col w-64 border-r border-[#E2E8F0] bg-white h-screen sticky top-0 shrink-0" />}>
+      <SidebarContent />
+    </Suspense>
   );
 }

@@ -15,7 +15,8 @@ import {
   LogOut,
   ChevronDown,
   Menu,
-  X
+  X,
+  Activity
 } from "lucide-react";
 import { API_ENDPOINTS } from "@/lib/api";
 import NotificationBell from "@/components/NotificationBell";
@@ -82,6 +83,9 @@ export default function Navbar() {
     { name: "Companies", href: "/companies", icon: Building2 },
     { name: "Events", href: "/events", icon: Calendar },
     { name: "Learning", href: "/learning", icon: BookOpen },
+    { name: "Monitor: Pipelines", href: "/monitor?tab=pipelines", icon: Activity },
+    { name: "Monitor: Runs & Logs", href: "/monitor?tab=runs", icon: Activity },
+    { name: "Monitor: System Health", href: "/monitor?tab=services", icon: Activity },
   ];
 
   return (
